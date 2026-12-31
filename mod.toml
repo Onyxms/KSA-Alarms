@@ -1,0 +1,7 @@
+id = "Alarms"
+name = "Alarms"
+version = "0.1.0"
+author = "Onyx"
+
+[StarMap]
+EntryAssembly = "Alarms"
