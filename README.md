@@ -2,7 +2,7 @@
 
 Alarms that stop time warp at the moment you choose, and a button that warps to the next morning, for Kitten Space Agency.
 
-- Click Mods > Alarms in the menu bar to see your alarms and to add one.
+- Click Mods > QoLity in the menu bar and choose Alarms, to see your alarms and to add one.
 - Set one for a number of days, hours and minutes from now.
 - Or set one some minutes before your next apoapsis, periapsis, change of body or burn.
 - When an alarm rings, the game goes back to normal speed and shows its name. You can also let it pause.
@@ -13,7 +13,7 @@ Alarms are saved with your game. An alarm for an apoapsis or a burn keeps the ti
 
 ## Warp to morning
 
-No more launching in the dark: click "Warp to morning" in the same window. Click it again to stop.
+No more launching in the dark: click "Warp to morning" on the same page. Click it again to stop.
 
 - If your vehicle is on the ground, you get the morning where it stands, also on other planets and moons.
 - If it is in orbit, you get the morning at the launch site.
@@ -22,6 +22,10 @@ No more launching in the dark: click "Warp to morning" in the same window. Click
 - If the morning is more than 2 days away, as on the Moon, it asks first, so your crew does not run out of air on the way.
 
 Near the poles the sun can stay away for months. The mod then finds the first morning after that.
+
+## The QoLity menu
+
+This is one of the seven QoLity mods (QoL is for quality of life). They share one menu, **Mods > QoLity**, with a page for each one you have. Every mod works on its own too: the menu then shows only that one.
 
 ## Install
 

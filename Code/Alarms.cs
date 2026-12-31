@@ -3,6 +3,7 @@ using Brutal.ImGuiApi;
 using Brutal.Numerics;
 using HarmonyLib;
 using KSA;
+using QoLity;
 using StarMap.API;
 
 namespace Alarms;
@@ -23,7 +24,7 @@ public partial class Mod
 
     private static string SettingsFile => Path.Combine(KSA.Constants.DocumentsFolderPath, "Alarms.settings.txt");
 
-    private static bool _open, _ready;
+    private static bool _ready;
     private static string _name = "";
     private static int _days, _hours, _minutes = 10, _before = 1;
 
@@ -38,13 +39,12 @@ public partial class Mod
             harmony.Patch(Method(typeof(UniverseData), "LoadFrom", typeof(UncompressedSave)), postfix: Hook(nameof(AfterRead)));
             harmony.Patch(Method(typeof(Program), "OnGameLoaded"), postfix: Hook(nameof(AfterGameLoaded)));
             if (File.Exists(SettingsFile)) _pause = File.ReadAllText(SettingsFile).Contains("pause=1");
+            QoLityMenu.Add(7, ModName, DrawPage);
             _ready = true;
             Log("ready");
         }
         catch (Exception e) { Log($"could not start, the game may have changed: {e.Message}"); }
     }
-
-    private static void MenuClicked() => _open = !_open;
 
     // ---------------------------------------------------------------- ringing
 
@@ -124,9 +124,8 @@ public partial class Mod
     [StarMapAfterGui]
     public void OnAfterGui(double dt)
     {
-        if (!_ready || Universe.CurrentSystem == null || Program.IsEditorOpen) return;
-        if (_ringing.Count > 0) DrawRinging();
-        if (_open) DrawList();
+        QoLityMenu.Draw();
+        if (_ready && _ringing.Count > 0 && Universe.CurrentSystem != null && !Program.IsEditorOpen) DrawRinging();
     }
 
     private static void DrawRinging()
@@ -145,15 +144,14 @@ public partial class Mod
         ConsoleStyle.EndWindow();
     }
 
-    private static void DrawList()
+    private static void DrawPage()
     {
+        QoLityMenu.Header("YOUR ALARMS");
+        if (Universe.CurrentSystem == null || Program.IsEditorOpen) { QoLityMenu.Note("Alarms can be set while flying."); return; }
         var scale = ImGuiHelper.InterfaceScale;
-        if (!ConsoleStyle.BeginWindow("AlarmList", "ALARMS", "MOD", ref _open, new float2(480, 510) * scale)) return;
-        ConsoleStyle.BeginBody();
-        ConsoleStyle.PushWidgetStyle();
         var now = Universe.GetElapsedTime();
 
-        if (_alarms.Count == 0) ImGui.TextDisabled("No alarms yet"u8);
+        if (_alarms.Count == 0) QoLityMenu.Note("No alarms yet");
         Alarm? remove = null;
         if (_alarms.Count > 0 && ImGui.BeginTable("alarms"u8, 3, ImGuiTableFlags.RowBg))
         {
@@ -165,20 +163,22 @@ public partial class Mod
                 ImGui.PushID(i);
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
                 ImGui.Text(_alarms[i].Name);
                 ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
                 ImGui.Text($"in {Duration((_alarms[i].Time - now).Seconds())}");
                 ImGui.TableNextColumn();
-                if (ImGui.SmallButton("Warp to"u8)) InputEvents.AutoWarpBuffer.Add(new InputEvents.AutoWarpData { WarpToTime = _alarms[i].Time });
+                if (ConsoleWidgets.Button("WARP TO")) InputEvents.AutoWarpBuffer.Add(new InputEvents.AutoWarpData { WarpToTime = _alarms[i].Time });
                 ImGui.SameLine();
-                if (ImGui.SmallButton("Delete"u8)) remove = _alarms[i];
+                if (ConsoleWidgets.Button("DELETE")) remove = _alarms[i];
                 ImGui.PopID();
             }
             ImGui.EndTable();
         }
         if (remove != null) _alarms.Remove(remove);
 
-        ImGui.SeparatorText("New alarm"u8);
+        QoLityMenu.Header("NEW ALARM");
         ImGui.SetNextItemWidth(250 * scale);
         var input = new ImInputString(64, _name);
         if (ImGui.InputText("name"u8, input)) _name = input.ToString();
@@ -193,7 +193,7 @@ public partial class Mod
             _name = "";
         }
 
-        ImGui.SeparatorText("Before something in your orbit"u8);
+        QoLityMenu.Header("BEFORE SOMETHING IN YOUR ORBIT");
         Number("minutes before"u8, ref _before, 100000);
         if (Program.ControlledVehicle is { } vehicle)
         {
@@ -207,20 +207,17 @@ public partial class Mod
             ImGui.SameLine();
             Event("BURN", "Burn", vehicle.FlightComputer.Burn?.IgnitionTime ?? never, now, vehicle);
         }
-        else ImGui.TextDisabled("Fly a vehicle to use these"u8);
+        else QoLityMenu.Note("Fly a vehicle to use these");
 
-        ImGui.SeparatorText("Next morning"u8);
+        QoLityMenu.Header("NEXT MORNING");
         if (ConsoleWidgets.Button(WarpingToMorning ? "STOP WARP" : "WARP TO MORNING")) _morningClicked = true;
 
-        ImGui.Separator();
-        if (ImGui.Checkbox("Pause when an alarm rings"u8, ref _pause))
+        QoLityMenu.Header("SETTINGS");
+        if (QoLityMenu.Switch("Pause when an alarm rings", ref _pause))
         {
             try { File.WriteAllText(SettingsFile, _pause ? "pause=1\n" : "pause=0\n"); }
             catch (Exception e) { Log($"the settings could not be saved: {e.Message}"); }
         }
-        ConsoleStyle.PopWidgetStyle();
-        ConsoleStyle.EndBody();
-        ConsoleStyle.EndWindow();
     }
 
     private static void Number(ReadOnlySpan<byte> label, ref int value, int max)
